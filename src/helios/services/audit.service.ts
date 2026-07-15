@@ -36,6 +36,28 @@ interface RawAuditRecord {
   RESULTAAT?: string;
 }
 
+/**
+ * Geparste inhoud van het VOOR, DATA of RESULTAAT veld van een transactie audit record.
+ */
+export interface TransactieAuditPayload {
+  NAAM?: string;
+  VLIEGDAG?: string;
+  EXT_REF?: string;
+  BEDRAG?: number;
+
+  [key: string]: unknown;
+}
+
+/**
+ * Audit record voor de oper_transacties tabel. VOOR, DATA en RESULTAAT zijn al van
+ * JSON-string omgezet naar objecten.
+ */
+export interface TransactieAuditRecord {
+  VOOR?: TransactieAuditPayload;
+  DATA?: TransactieAuditPayload;
+  RESULTAAT?: TransactieAuditPayload;
+}
+
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
@@ -64,19 +86,39 @@ export class AuditService {
   }
 
   /**
-   * Parseert een JSON-string payload (VOOR of RESULTAAT) naar een AuditPayload object.
+   * Haalt de audit records op voor de oper_transacties tabel voor een gegeven datum.
+   * De velden VOOR, DATA en RESULTAAT komen van Helios als JSON strings binnen, en worden hier
+   * direct geparseerd zodat de aanroepende code er als objecten mee kan werken.
+   */
+  async getTransactieAudit(datum: string): Promise<TransactieAuditRecord[]> {
+    const response = await this.apiService.get<HeliosDatasetResponse<RawAuditRecord>>('Audit/GetObjects', {
+      DATUM: datum,
+      TABEL: 'oper_transacties'
+    });
+
+    const dataset = response.dataset ?? [];
+
+    return dataset.map((record) => ({
+      VOOR: this.parsePayload<TransactieAuditPayload>(record.VOOR),
+      DATA: this.parsePayload<TransactieAuditPayload>(record.DATA),
+      RESULTAAT: this.parsePayload<TransactieAuditPayload>(record.RESULTAAT)
+    }));
+  }
+
+  /**
+   * Parseert een JSON-string payload (VOOR, DATA of RESULTAAT) naar een object.
    * Nieuwe regels worden vervangen door <br> tags zodat de inhoud later veilig in HTML
    * weergegeven kan worden zonder dat JSON.parse struikelt over onge-escapete control characters.
    * Geeft undefined terug als de payload leeg is of niet geparseerd kan worden.
    */
-  private parsePayload(payload?: string): AuditPayload | undefined {
+  private parsePayload<T = AuditPayload>(payload?: string): T | undefined {
     if (!payload) {
       return undefined;
     }
 
     try {
       const normalized = payload.trim().replace(/[\r\n]/g, '<br>');
-      return JSON.parse(normalized) as AuditPayload;
+      return JSON.parse(normalized) as T;
     } catch (error) {
       this.logger.warn(`Verwerkingsfout audit payload: ${payload}`);
       return undefined;
