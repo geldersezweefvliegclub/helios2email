@@ -14,7 +14,6 @@ export interface AanwezigLidRecord {
   OVERLAND_VLIEGTUIG_ID?: number;
   VOORKEUR_VLIEGTUIG_TYPE?: string;
   VELD_ID?: number;
-  TRANSACTIE_ID?: number;
 
   // velden van het lid die Helios.js meegeeft (zie GetObjectsOperAanwezigLedenResponse)
   NAAM?: string;
