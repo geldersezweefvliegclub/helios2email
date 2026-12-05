@@ -16,29 +16,19 @@ export interface AanwezigLidRecord {
   VELD_ID?: number;
   TRANSACTIE_ID?: number;
 
+  // velden van het lid die Helios.js meegeeft (zie GetObjectsOperAanwezigLedenResponse)
   NAAM?: string;
-  VOORNAAM?: string;
-  TUSSENVOEGSEL?: string;
-  ACHTERNAAM?: string;
   EMAIL?: string;
-  TELEFOON?: string;
-  MOBIEL?: string;
-  LIDNR?: string;
   LIDTYPE_ID?: number;
-  LIDTYPE?: string;
   STATUSTYPE_ID?: number;
   STATUS?: string;
-
   INSTRUCTEUR?: boolean;
   LIERIST?: boolean;
   STARTLEIDER?: boolean;
-  DDWV_CREW?: boolean;
 
   STARTS?: number;
   VLIEGTIJD?: string;
-  VLIEGT?: boolean;
   REG_CALL?: string;
-  VELD?: string;
 
   VERWIJDERD?: boolean;
   LAATSTE_AANPASSING?: string;

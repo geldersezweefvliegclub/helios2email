@@ -32,7 +32,6 @@ export interface HeliosLid {
   GASTENVLIEGER: boolean;
   TECHNICUS: boolean;
   CLUBBLAD_POST: boolean;
-  ZELFSTART_ABONNEMENT: boolean;
   MEDICAL: string | null;
   GEBOORTE_DATUM: string | null;
   INLOGNAAM: string;
