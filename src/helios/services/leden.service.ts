@@ -10,6 +10,7 @@ export interface HeliosDatasetResponse<T> {
 
 export interface LidRecord {
   ID?: number;
+  GUID?: string;        // Helios.js wijst een record aan met de GUID, niet met het ID
   VOORNAAM?: string;
   TUSSENVOEGSEL?: string;
   ACHTERNAAM?: string;
@@ -28,8 +29,13 @@ export interface LidRecord {
   INLOGNAAM?: string;
 }
 
+// hoe lang de ledenlijst in het geheugen bruikbaar is voor het opzoeken van een lid op ID
+const LEDEN_CACHE_MS = 5 * 60 * 1000;
+
 @Injectable()
 export class LedenService {
+  private ledenCache: { tijd: number; perId: Map<number, LidRecord> } | null = null;
+
   constructor(private readonly apiService: APIService) {}
 
   async getInstructeurs(): Promise<LidRecord[]> {
@@ -46,10 +52,23 @@ export class LedenService {
     return response.dataset ?? [];
   }
 
+  // Helios.js vraagt een lid op met zijn GUID. De e-mails werken met het ID uit de gegevens (VLIEGER_ID, LID_ID),
+  // daarom zoeken we het lid op in de ledenlijst
   async getLidById(id: number): Promise<LidRecord> {
-    return this.apiService.get<LidRecord>('Leden/GetObject', {
-      ID: id
-    });
+    const lid = (await this.ledenPerId()).get(id);
+    if (!lid) {
+      throw new Error(`Lid ${id} niet gevonden in Helios`);
+    }
+    return lid;
+  }
+
+  // De GUID van een lid, voor endpoints die een lid aanwijzen (LID_GUID, VLIEGER_GUID)
+  async guidVanLid(id: number): Promise<string> {
+    const guid = (await this.getLidById(id)).GUID;
+    if (!guid) {
+      throw new Error(`Lid ${id} heeft geen GUID`);
+    }
+    return guid;
   }
 
   /**
@@ -62,12 +81,24 @@ export class LedenService {
       return [];
     }
 
-    // De API verwacht de IDs als comma-separated string in het ID parameter
-    const idCsv = ids.join(',');
-    const response = await this.apiService.get<HeliosDatasetResponse<LidRecord>>('Leden/GetObjects', {
-      ID: idCsv
-    });
-    return response.dataset ?? [];
+    // Helios.js filtert niet op ID (alleen op GUID): de leden uit de ledenlijst halen
+    const perId = await this.ledenPerId();
+    return ids.map(id => perId.get(id)).filter((lid): lid is LidRecord => lid !== undefined);
+  }
+
+  // Alle leden op ID, een paar minuten in het geheugen zodat een workflow niet per lid de hele lijst ophaalt
+  private async ledenPerId(): Promise<Map<number, LidRecord>> {
+    if (!this.ledenCache || Date.now() - this.ledenCache.tijd > LEDEN_CACHE_MS) {
+      const response = await this.apiService.get<HeliosDatasetResponse<LidRecord>>('Leden/GetObjects', {});
+      const perId = new Map<number, LidRecord>();
+      for (const lid of response.dataset ?? []) {
+        if (typeof lid.ID === 'number') {
+          perId.set(lid.ID, lid);
+        }
+      }
+      this.ledenCache = { tijd: Date.now(), perId };
+    }
+    return this.ledenCache.perId;
   }
 
   /**

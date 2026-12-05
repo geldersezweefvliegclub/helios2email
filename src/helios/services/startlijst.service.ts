@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { APIService } from './api.service';
-import { HeliosDatasetResponse } from './leden.service';
+import { HeliosDatasetResponse, LedenService } from './leden.service';
 
 export interface StartlijstRecord {
   DATUM?: string;
@@ -54,7 +54,8 @@ export interface LogboekTotalen {
 
 @Injectable()
 export class StartlijstService {
-  constructor(private readonly apiService: APIService) {}
+  constructor(private readonly apiService: APIService,
+              private readonly ledenService: LedenService) {}
 
   async getStartsVoorDag(datum: string): Promise<StartlijstRecord[]> {
     const response = await this.apiService.get<HeliosDatasetResponse<StartlijstRecord>>('Startlijst/GetObjects', {
@@ -68,14 +69,14 @@ export class StartlijstService {
 
   async getTotalen(lidId: number, jaar: number): Promise<LogboekTotalen> {
     return this.apiService.get<LogboekTotalen>('Startlijst/GetLogboekTotalen', {
-      LID_ID: lidId,
+      LID_GUID: await this.ledenService.guidVanLid(lidId),
       JAAR: jaar,
     });
   }
 
   async getLogboekVoorLid(lidId: number, datum: string): Promise<StartlijstRecord[]> {
     const response = await this.apiService.get<HeliosDatasetResponse<StartlijstRecord>>('Startlijst/GetLogboek', {
-      LID_ID: lidId,
+      LID_GUID: await this.ledenService.guidVanLid(lidId),
       BEGIN_DATUM: datum,
       EIND_DATUM: datum,
       SORT: 'starttijd'
