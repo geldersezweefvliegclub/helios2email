@@ -77,7 +77,7 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
         LOGGER_API_KEY: Joi.string().optional(),
         INSTANCE: Joi.string().optional(),
 
-        MQTT_BROKER_URL: Joi.string().optional(),
+        MQTT_BROKER_URL: Joi.string().allow('').optional(),
         MQTT_TOPIC: Joi.string().optional(),
         MQTT_USERNAME: Joi.string().allow('').optional(),
         MQTT_PASSWORD: Joi.string().allow('').optional(),

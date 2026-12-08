@@ -10,3 +10,6 @@ export class HeliosRefLedenEvent {
     public readonly resultaat: HeliosLid | null,
   ) {}
 }
+
+// verstuurd door MqttService na iedere geslaagde (her)verbinding met de broker
+export const MQTT_VERBONDEN = 'mqtt.verbonden';
