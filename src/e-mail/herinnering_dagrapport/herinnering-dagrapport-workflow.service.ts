@@ -8,6 +8,7 @@ import { RoosterService } from '../../helios/services/rooster.service';
 import { HerinneringDagrapportMailBuilder } from './herinnering-dagrapport-mail.builder';
 import { HeliosDienstenTypes } from "../../helios/helios.types";
 import {buildEmailErrorHtml} from "../../common/error-mail.builder";
+import { escapeHtml } from '../../common/html.util';
 
 /**
  * Service voor het herinnering dagrapport workflow, die e-mails verstuurt als herinnering aan leden met ingeroosterde diensten.
@@ -74,9 +75,9 @@ export class HerinneringDagrapportWorkflowService
 
       // Als er geen e-mail adres bekend is, kunnen we ook geen e-mail sturen. Informeer ICT, actie is nodig
       if (!lid?.EMAIL) {
-        const html = buildEmailErrorHtml("Dagrapport herinnering, geen e-mail", `<p>${lid.NAAM} heeft een ingeroosterde dienst op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
+        const html = buildEmailErrorHtml("Dagrapport herinnering, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft een ingeroosterde dienst op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
-          to: process.env.ICT || 'ict@gezc.org',
+          to: process.env.ICT_EMAIL || 'ict@gezc.org',
           subject: 'Dagrapport herinnering, e-mail ontbeekt',
           html
         });

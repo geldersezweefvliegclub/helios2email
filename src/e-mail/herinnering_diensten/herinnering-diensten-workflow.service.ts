@@ -7,6 +7,7 @@ import { LoginService } from '../../helios/services/login.service';
 import { RoosterService } from '../../helios/services/rooster.service';
 import { HerinneringDienstenMailBuilder } from './herinnering-diensten-mail.builder';
 import {buildEmailErrorHtml} from "../../common/error-mail.builder";
+import { escapeHtml } from '../../common/html.util';
 
 /**
  * Service voor het herinnering diensten workflow, die e-mails verstuurt als herinnering voor diensten 3 dagen vooruit.
@@ -70,9 +71,9 @@ export class HerinneringDienstenWorkflowService {
       const lid = await this.ledenService.getLidById(dienst.LID_ID);
       // Als er geen e-mail adres bekend is, kunnen we ook geen e-mail sturen. Informeer ICT, actie is nodig
       if (!lid?.EMAIL) {
-        const html = buildEmailErrorHtml("Dienst herinnering, geen e-mail", `<p>${lid.NAAM} heeft een ingeroosterde dienst op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
+        const html = buildEmailErrorHtml("Dienst herinnering, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft een ingeroosterde dienst op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
-          to: process.env.ICT || 'ict@gezc.org',
+          to: process.env.ICT_EMAIL || 'ict@gezc.org',
           subject: 'Dienst herinnering, e-mail ontbeekt',
           html
         });

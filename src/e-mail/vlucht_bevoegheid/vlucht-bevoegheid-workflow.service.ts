@@ -8,6 +8,7 @@ import { StartlijstService } from '../../helios/services/startlijst.service';
 import { VliegtuigenService } from '../../helios/services/vliegtuigen.service';
 import { VluchtBevoegheidMailBuilder } from './vlucht-bevoegheid-mail.builder';
 import {buildEmailErrorHtml} from "../../common/error-mail.builder";
+import { escapeHtml } from '../../common/html.util';
 
 @Injectable()
 export class VluchtBevoegheidWorkflowService {
@@ -114,9 +115,9 @@ export class VluchtBevoegheidWorkflowService {
 
       // Als we geen e-mail adres hebben, dan ICT en CIMT verwittigen
       if (!lid.EMAIL) {
-        const html = buildEmailErrorHtml("Bevoegdheden, geen e-mail", `<p>${lid.NAAM} heeft gevlogen op ${datum} zonder bevoegheid op ${callsigns}, maar heeft geen emailadres. Onderneem aktie</p>`);
+        const html = buildEmailErrorHtml("Bevoegdheden, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum} zonder bevoegheid op ${escapeHtml(callsigns)}, maar heeft geen emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
-          to: process.env.ICT || 'ict@gezc.org',
+          to: process.env.ICT_EMAIL || 'ict@gezc.org',
           cc: [process.env.CIMT_EMAIL || 'cimt@gezc.org'],
           subject: 'Bevoegdheid, e-mail ontbeekt',
           html

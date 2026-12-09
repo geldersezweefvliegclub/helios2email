@@ -1,10 +1,7 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import * as fs from 'node:fs';
 import { GoogleService } from '../../google/google.service';
 import {nl2br} from "../../common/html.util";
 import {buildEmailErrorHtml} from "../../common/error-mail.builder";
-
-export const HELIOS_CREDENTIAL_FILE = 'helios.account.json';
 
 export interface KeyValueArray {
   [key: string]: string | number | boolean | undefined;
@@ -17,16 +14,12 @@ export class APIService {
   private bearerToken?: string;
 
   constructor(private readonly googleService: GoogleService) {
-    const file = process.env.HELIOS_CREDENTIAL_FILE || HELIOS_CREDENTIAL_FILE;
-    const helios = fs.existsSync(file)
-      ? JSON.parse(fs.readFileSync(file, { encoding: 'utf8' }))
-      : undefined;
-
-    if (!helios?.url) {
-      throw new HttpException('Missing helios config', HttpStatus.INTERNAL_SERVER_ERROR);
+    // url van de Helios.js api (HELIOS_URL in .env)
+    const url = process.env.HELIOS_URL;
+    if (!url) {
+      throw new Error('HELIOS_URL niet gezet');
     }
-
-    this.url = helios.url.endsWith('/') ? helios.url : `${helios.url}/`;
+    this.url = url.endsWith('/') ? url : `${url}/`;
   }
 
   async setBearerToken(token?: string): Promise<void> {
@@ -75,53 +68,51 @@ export class APIService {
 
     this.logger.verbose(`${method} ${url.toString()}`);
 
+    // alleen fetch zelf in de try: een netwerkfout of ander exception. Een foutstatus van Helios.js wordt daarna
+    // apart afgehandeld door handleError, zodat de status en de foutmelding niet verloren gaan
+    let response: Response;
     try {
-      const response = await fetch(url, {
+      response = await fetch(url, {
         method,
         headers: apiHeaders,
         body,
         credentials: 'include'
       });
-
-      if (!response.ok) {
-        await this.handleError(response, url.toString());
-      }
-
-      return response;
     } catch (error: any) {
       var errorMessage = `API call to ${method} ${url.toString()} failed with an exception: ${error.message}` ;
       this.logger.error(errorMessage, error.stack);
 
-      errorMessage +=  body ? `\nBODY:\n${body}` : '' + `\n${error.stack}`;
+      errorMessage += (body ? `\nBODY:\n${body}` : '') + `\n${error.stack}`;
 
       const html = buildEmailErrorHtml("Helios error", nl2br(errorMessage));
-      await this.googleService.sendEmail(
-          'ict@gezc.org',
-          'Helios2Email API Exception',
+      await this.googleService.sendHtmlEmail({
+          to: process.env.ICT_EMAIL || 'ict@gezc.org',
+          subject: 'Helios2Email API Exception',
           html
-      );
+      });
       throw new HttpException(errorMessage, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
+    if (!response.ok) {
+      await this.handleError(response, url.toString());
+    }
+    return response;
   }
 
+  // logt een foutstatus van Helios.js, mailt ICT en gooit een HttpException met dezelfde status en melding
   private async handleError(response: Response, url: string): Promise<never> {
     const description = response.headers.get('X-Error-Message') || '';
-    const error = {
-      responseCode: response.status,
-      beschrijving: description
-    };
-
     const errorMessage = `API call failed with status ${response.status} ${response.statusText} for ${url}. Description: ${description}`;
     this.logger.error(errorMessage);
 
     const html = buildEmailErrorHtml("Helios error", nl2br(errorMessage));
 
-    await this.googleService.sendEmail(
-        'ict@gezc.org',
-        'Helios2Email API Error',
+    await this.googleService.sendHtmlEmail({
+        to: process.env.ICT_EMAIL || 'ict@gezc.org',
+        subject: 'Helios2Email API Error',
         html
-    );
+    });
 
-    throw error;
+    throw new HttpException(errorMessage, response.status);
   }
 }

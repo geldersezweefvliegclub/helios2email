@@ -27,10 +27,10 @@ export function nl2br(value?: unknown): string {
 /**
  * Laadt een HTML template bestand en vervangt {base64img} met de base64
  * gecodeerde logo-afbeelding. De omgevingvariabele TEMPLATE_PATH kan
- * gebruikt worden om een andere locatie voor templates aan te geven.
+ * gebruikt worden om een andere locatie voor templates aan te geven (standaard ./templates).
  */
 export function loadTemplate(name: string): string {
-  const path = process.env.TEMPLATE_PATH || '.';
+  const path = process.env.TEMPLATE_PATH || './templates';
 
   const html = fs.readFileSync(`${path}/${name}`, 'utf8');
   const base64img = fs.readFileSync(`${path}/gezc-logo.png`, { encoding: 'base64' });

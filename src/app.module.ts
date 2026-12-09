@@ -9,6 +9,7 @@ import { DagrapportModule } from './e-mail/dagrapport/dagrapport.module';
 import { HerinneringDagrapportModule } from './e-mail/herinnering_dagrapport/herinnering-dagrapport.module';
 import { HerinneringDienstenModule } from "./e-mail/herinnering_diensten/herinnering-diensten.module";
 import {LogboekModule} from "./e-mail/dagelijks-logboek/logboek.module";
+import {VluchtBevoegheidModule} from "./e-mail/vlucht_bevoegheid/vlucht-bevoegheid.module";
 import {VluchtGeenMedicalModule} from "./e-mail/vlucht_geen_medical/vlucht-geen-medical.module";
 import {MedicalVerlopenModule} from "./e-mail/medical_verlopen/medical-verlopen.module";
 import {RollendModule} from "./e-mail/rollend/rollend.module";
@@ -29,7 +30,9 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
-        HELIOS_CREDENTIAL_FILE: Joi.string().optional(),
+        HELIOS_URL: Joi.string().uri().required(),
+        HELIOS_USERNAME: Joi.string().required(),
+        HELIOS_PASSWORD: Joi.string().required(),
         GOOGLE_CREDENTIALS_PATH: Joi.string().required(),
         GOOGLE_ADMIN_EMAIL: Joi.string().email().required(),
         VERZENDEN_EMAIL: Joi.string().optional(),
@@ -90,6 +93,7 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
     LogboekModule,
     DagrapportModule,
     VluchtGeenMedicalModule,
+    VluchtBevoegheidModule,
     MedicalVerlopenModule,
     RollendModule,
     VliegendModule,

@@ -75,7 +75,7 @@ export class DboMaandoverzichtWorkflowService {
     const html = this.mailBuilder.buildHtml({ maandNaam, jaar, vliegdagen });
     await this.googleService.sendHtmlEmail({
       from: process.env.LEDEN_EMAIL || 'comjeugdzaken@gezc.org',
-      to: process.env.DTO_EMAIL || 'dto@gezc.org',
+      to: process.env.DBO_MAANDOVERZICHT_EMAIL || process.env.DTO_EMAIL || 'dto@gezc.org',
       cc: [process.env.BESTUUR_EMAIL || 'bestuur@gezc.org'],
       subject: `DBO maandoverzicht ${maandNaam} ${jaar}`,
       html,

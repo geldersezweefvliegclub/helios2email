@@ -5,6 +5,7 @@ import { LoginService } from '../../helios/services/login.service';
 import { StartlijstService } from '../../helios/services/startlijst.service';
 import { toYmd } from '../../common/date.util';
 import { buildEmailErrorHtml } from "../../common/error-mail.builder";
+import { escapeHtml } from '../../common/html.util';
 import { VluchtGeenMedicalMailBuilder } from './vlucht-geen-medical-mail.builder';
 import { HeliosLidTypes} from "../../helios/helios.types";
 
@@ -88,10 +89,10 @@ export class VluchtGeenMedicalWorkflowService {
       if (shouldSendEmail) {
         // Als er geen e-mail adres bekend is, kunnen we ook geen e-mail sturen. Informeer ICT en CIMT, actie is nodig
         if (!vlieger.EMAIL) {
-          const html = buildEmailErrorHtml("Medical, geen e-mail", `<p>${vlieger.NAAM} heeft gevlogen op ${datum} zonder geldig medical, maar heeft geen emailadres. Onderneem aktie</p>`);
+          const html = buildEmailErrorHtml("Medical, geen e-mail", `<p>${escapeHtml(vlieger.NAAM)} heeft gevlogen op ${datum} zonder geldig medical, maar heeft geen emailadres. Onderneem aktie</p>`);
           await this.googleService.sendHtmlEmail({
             from: process.env.CIMT_EMAIL || 'cimt@gezc.org',
-            to: process.env.ICT || 'ict@gezc.org',
+            to: process.env.ICT_EMAIL || 'ict@gezc.org',
             cc: [process.env.CIMT_EMAIL || 'cimt@gezc.org'],
             subject: 'Medical, e-mail ontbeekt',
             html

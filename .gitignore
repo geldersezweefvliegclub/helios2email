@@ -1,5 +1,4 @@
 /.env
-/.helios.account.json
 /.sheet2vinkje.json
 /sheets.json
 /.idea/
@@ -150,6 +149,5 @@ vite.config.ts.timestamp-*
 .DS_Store
 src/.DS_Store
 templates/.DS_Store
-/helios.account.json
 /google-sa-helios2email.json
 /templates/tmp.html

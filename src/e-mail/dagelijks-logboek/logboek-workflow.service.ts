@@ -7,6 +7,7 @@ import { StartlijstService } from '../../helios/services/startlijst.service';
 import { LogboekMailBuilder } from './logboek-mail.builder';
 import { HeliosLidTypes} from "../../helios/helios.types";
 import { buildEmailErrorHtml} from "../../common/error-mail.builder";
+import { escapeHtml } from '../../common/html.util';
 
 /**
  * Service voor het dagelijks logboek workflow, die e-mails verstuurt naar leden met hun vluchten die ze deze dag gemaakt hebben.
@@ -63,10 +64,10 @@ export class LogboekWorkflowService
 
       // Geen emailadres gevonden, mail naar ICT sturen zodat ze actie kunnen ondernemen
       if (!to) {
-        const html = buildEmailErrorHtml("Logboek, geen e-mail", `<p>${lid.NAAM} heeft gevlogen op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
+        const html = buildEmailErrorHtml("Logboek, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
-          from: process.env.ICT || 'ict@gezc.org',
-          to: process.env.ICT || 'ict@gezc.org',
+          from: process.env.ICT_EMAIL || 'ict@gezc.org',
+          to: process.env.ICT_EMAIL || 'ict@gezc.org',
           subject: 'Logboek, e-mail ontbeekt',
           html
         });
