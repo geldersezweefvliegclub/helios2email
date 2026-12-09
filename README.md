@@ -14,6 +14,14 @@ staat in de Helios.js handleiding, hoofdstuk 43 tot en met 49 (`handleiding/430-
 - `src/common`: HTML hulpfuncties en de foutmail.
 - `templates`: HTML templates en het logo.
 
+## Inloggen bij Helios.js
+
+helios2email blijft ingelogd bij Helios.js, net als de starttoren (Pegasus). De eerste workflow logt in met
+`HELIOS_USERNAME` en `HELIOS_PASSWORD` (Login/Login); volgende workflows hergebruiken die sessie. Iedere 10 minuten
+wordt het access token vernieuwd met het refresh token (Login/refresh). Krijgt een aanroep toch een 401, dan wordt
+het token vernieuwd en de aanroep opnieuw verstuurd; alleen als vernieuwen niet lukt wordt opnieuw ingelogd. Een zo
+opgeloste 401 geeft geen foutmail naar `ICT_EMAIL`, een mislukte login wel.
+
 ## Installatie
 
 1. Kopieer `.env.example` naar `.env` en vul de waarden in.
