@@ -17,10 +17,14 @@ export interface RoosterDagRecord {
 export class RoosterService {
   constructor(private readonly apiService: APIService) {}
 
+  // Rooster/GetObject in Helios.js vraagt een GUID, daarom de roosterdag via GetObjects op datum ophalen.
+  // Geen roosterdag gevonden betekent een leeg record (geen clubdag, geen DDWV).
   async getRooster(datum: string): Promise<RoosterRecord> {
-    return this.apiService.get<RoosterRecord>('Rooster/GetObject', {
-      DATUM: datum
+    const response = await this.apiService.get<HeliosDatasetResponse<RoosterDagRecord>>('Rooster/GetObjects', {
+      BEGIN_DATUM: datum,
+      EIND_DATUM: datum,
     });
+    return response.dataset?.[0] ?? {};
   }
 
   async getClubBedrijfDagen(beginDatum: string, eindDatum: string): Promise<RoosterDagRecord[]> {
