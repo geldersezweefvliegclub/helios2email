@@ -11,6 +11,8 @@ export interface HeliosLid {
   MOBIEL: string | null;
   NOODNUMMER: string | null;
   EMAIL: string | null;
+  GMAIL?: string | null;          // gebruikersnaam van het Google Workspace account (deel vóór de @)
+  GMAIL_VOORKEUR?: boolean;       // true: mail naar het GMAIL adres, false: naar EMAIL (zie lid-email.ts)
   LIDNR: string | null;
   LIDTYPE_ID: number;
   STATUSTYPE_ID: number | null;

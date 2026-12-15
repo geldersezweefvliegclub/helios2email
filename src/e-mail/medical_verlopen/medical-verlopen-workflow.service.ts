@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import { LedenService } from '../../helios/services/leden.service';
 import { LoginService } from '../../helios/services/login.service';
@@ -66,8 +67,9 @@ export class MedicalVerlopenWorkflowService {
       }
 
       // Geen e-mailadres bekend, dan kunnen we geen herinnering sturen. Sla over en log een waarschuwing.
-      if (!lid.EMAIL) {
-        this.logger.warn(`${lid.NAAM} heeft geen email adres, geen medical herinnering verstuurd`);
+      const ontvanger = lidEmail(lid);   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
+      if (!ontvanger) {
+        this.logger.warn(`${lid.NAAM} heeft geen (geldig) email adres, geen medical herinnering verstuurd`);
         continue;
       }
 
@@ -80,12 +82,13 @@ export class MedicalVerlopenWorkflowService {
 
       // Verstuur de mail via de Google api
       await this.googleService.sendHtmlEmail({
-        to: lid.EMAIL,
+        to: ontvanger.adres,
+        leden: [ontvanger],
         subject: 'Geldigheid medical',
         html
       });
 
-      this.logger.log(`Medical herinnering verstuurd naar ${lid.NAAM} (${lid.EMAIL}), geldig tot ${medicalDatumNl}`);
+      this.logger.log(`Medical herinnering verstuurd naar ${lid.NAAM} (${ontvanger.adres}), geldig tot ${medicalDatumNl}`);
     }
   }
 }

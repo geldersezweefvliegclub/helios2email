@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { toYmd } from '../../common/date.util';
+import { lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import { LedenService } from '../../helios/services/leden.service';
 import { LoginService } from '../../helios/services/login.service';
@@ -114,8 +115,9 @@ export class VluchtBevoegheidWorkflowService {
         .join(', ');
 
       // Als we geen e-mail adres hebben, dan ICT en CIMT verwittigen
-      if (!lid.EMAIL) {
-        const html = buildEmailErrorHtml("Bevoegdheden, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum} zonder bevoegheid op ${escapeHtml(callsigns)}, maar heeft geen emailadres. Onderneem aktie</p>`);
+      const ontvanger = lidEmail(lid);   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
+      if (!ontvanger) {
+        const html = buildEmailErrorHtml("Bevoegdheden, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum} zonder bevoegheid op ${escapeHtml(callsigns)}, maar heeft geen (geldig) emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
           to: process.env.ICT_EMAIL || 'ict@gezc.org',
           cc: [process.env.CIMT_EMAIL || 'cimt@gezc.org'],
@@ -135,12 +137,13 @@ export class VluchtBevoegheidWorkflowService {
       // Verstuur e-mail
       await this.googleService.sendHtmlEmail({
         from: process.env.CIMT_EMAIL || 'cimt@gezc.org',
-        to: lid.EMAIL,
+        to: ontvanger.adres,
+        leden: [ontvanger],
         cc: [process.env.CIMT_EMAIL || 'cimt@gezc.org'],
         subject: `Bevoegdheid ${callsigns} ${lid.NAAM}`,
         html
       });
-      this.logger.log(`Bevoegdheid email verzonden naar ${lid.EMAIL}`);
+      this.logger.log(`Bevoegdheid email verzonden naar ${ontvanger.adres}`);
     }
   }
 }

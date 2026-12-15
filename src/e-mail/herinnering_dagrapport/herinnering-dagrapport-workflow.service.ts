@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import {toDutchLongDate, toYmd} from '../../common/date.util';
 import { DienstenService, DienstRecord } from '../../helios/services/diensten.service';
@@ -74,8 +75,9 @@ export class HerinneringDagrapportWorkflowService
       const lid = await this.ledenService.getLidById(dienst.LID_ID);
 
       // Als er geen e-mail adres bekend is, kunnen we ook geen e-mail sturen. Informeer ICT, actie is nodig
-      if (!lid?.EMAIL) {
-        const html = buildEmailErrorHtml("Dagrapport herinnering, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft een ingeroosterde dienst op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
+      const ontvanger = lid ? lidEmail(lid) : undefined;   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
+      if (!ontvanger) {
+        const html = buildEmailErrorHtml("Dagrapport herinnering, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft een ingeroosterde dienst op ${datum}, maar heeft geen (geldig) emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
           to: process.env.ICT_EMAIL || 'ict@gezc.org',
           subject: 'Dagrapport herinnering, e-mail ontbeekt',
@@ -97,12 +99,13 @@ export class HerinneringDagrapportWorkflowService
 
       // Verstuur de mail via de Google api
       await this.googleService.sendHtmlEmail({
-        to: lid.EMAIL,
+        to: ontvanger.adres,
+        leden: [ontvanger],
         subject,
         html
       });
 
-      this.logger.log(`Herinnering dagrapport verstuurd naar ${lid.NAAM}, (${lid.EMAIL})`);
+      this.logger.log(`Herinnering dagrapport verstuurd naar ${lid.NAAM}, (${ontvanger.adres})`);
     }
   }
 

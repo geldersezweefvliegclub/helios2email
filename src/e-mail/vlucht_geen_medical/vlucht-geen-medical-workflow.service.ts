@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import { LedenService } from '../../helios/services/leden.service';
 import { LoginService } from '../../helios/services/login.service';
@@ -88,8 +89,9 @@ export class VluchtGeenMedicalWorkflowService {
       }
       if (shouldSendEmail) {
         // Als er geen e-mail adres bekend is, kunnen we ook geen e-mail sturen. Informeer ICT en CIMT, actie is nodig
-        if (!vlieger.EMAIL) {
-          const html = buildEmailErrorHtml("Medical, geen e-mail", `<p>${escapeHtml(vlieger.NAAM)} heeft gevlogen op ${datum} zonder geldig medical, maar heeft geen emailadres. Onderneem aktie</p>`);
+        const ontvanger = lidEmail(vlieger);   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
+        if (!ontvanger) {
+          const html = buildEmailErrorHtml("Medical, geen e-mail", `<p>${escapeHtml(vlieger.NAAM)} heeft gevlogen op ${datum} zonder geldig medical, maar heeft geen (geldig) emailadres. Onderneem aktie</p>`);
           await this.googleService.sendHtmlEmail({
             from: process.env.CIMT_EMAIL || 'cimt@gezc.org',
             to: process.env.ICT_EMAIL || 'ict@gezc.org',
@@ -106,12 +108,13 @@ export class VluchtGeenMedicalWorkflowService {
 
           // Verstuur de mail via de Google api
           await this.googleService.sendHtmlEmail({
-            to: vlieger.EMAIL,
+            to: ontvanger.adres,
+            leden: [ontvanger],
             cc: [process.env.CIMT_EMAIL || 'cimt@gezc.org'],
             subject: 'Medical',
             html
           });
-          this.logger.log(`Medical herinnering voor ${vlieger.NAAM} gestuurd naar ${vlieger.EMAIL}`);
+          this.logger.log(`Medical herinnering voor ${vlieger.NAAM} gestuurd naar ${ontvanger.adres}`);
         }
       }
     }

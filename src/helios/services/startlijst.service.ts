@@ -79,7 +79,7 @@ export class StartlijstService {
       LID_GUID: await this.ledenService.guidVanLid(lidId),
       BEGIN_DATUM: datum,
       EIND_DATUM: datum,
-      SORT: 'starttijd'
+      SORT: 'STARTTIJD'
     });
     return response.dataset ?? [];
   }

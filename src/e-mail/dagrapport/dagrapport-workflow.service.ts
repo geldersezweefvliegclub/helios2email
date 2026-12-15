@@ -3,7 +3,8 @@ import { GoogleService } from '../../google/google.service';
 import { AuditService } from '../../helios/services/audit.service';
 import { DaginfoService } from '../../helios/services/daginfo.service';
 import { DagrapportenService } from '../../helios/services/dagrapporten.service';
-import { LedenService, LidRecord } from '../../helios/services/leden.service';
+import { LedenService } from '../../helios/services/leden.service';
+import { LidEmail, lidEmail } from '../../helios/lid-email';
 import { LoginService } from '../../helios/services/login.service';
 import { DagRapportMailBuilder } from './dagrapport-mail-builder.service';
 import { toYmd, ymdToDutchDisplay } from '../../common/date.util';
@@ -73,7 +74,7 @@ export class DagrapportWorkflowService
   /**
    * Verzendt dagrapport e-mail voor een specifieke datum naar alle leden die zich aangemeld hebben.
    */
-  private async sendDagMailForDate(dag: string, ontvangers: LidRecord[]): Promise<void> {
+  private async sendDagMailForDate(dag: string, ontvangers: LidEmail[]): Promise<void> {
     const daginfoResponse = await this.daginfoService.getDaginfo(dag);
     const dagrapportResponse = await this.dagrapportenService.getDagrapporten(dag);
 
@@ -90,18 +91,17 @@ export class DagrapportWorkflowService
 
     // Zorg dat e-mail niet meerdere keren verstuurd wordt naar dezelfde ontvanger
     // Optineel kan e-mail ook verstuurd worden naar AlwaysTo
-    const uniqueRecipients = this.uniqueByEmail([
-      ...ontvangers,
-      ...alwaysTo.map((email) => ({ NAAM: email, EMAIL: email }))
-    ]);
+    const addressees = [...new Map(
+      [...ontvangers.map((lid) => lid.adres), ...alwaysTo].map((adres) => [adres.toLowerCase(), adres])
+    ).values()];
 
-    const addressees = uniqueRecipients.map((r => r.EMAIL!));
-
-    // Verstuur de mail via de Google api
+    // Verstuur de mail via de Google api. De leden worden meegegeven zodat een mail die niet afgeleverd kan worden
+    // naar hun andere adres gaat
     await this.googleService.sendHtmlEmail({
       bcc: addressees,
       subject,
-      html
+      html,
+      leden: ontvangers
     });
     this.logger.log(`Dagrapport mail verstuurd naar ${addressees}, datum ${dag}`);
 
@@ -110,25 +110,28 @@ export class DagrapportWorkflowService
   /**
    * Haalt alle abonnees op die dagrapport e-mails willen ontvangen (instructeurs en beheerders).
    */
-  private async getSubscribers(): Promise<LidRecord[]> {
+  private async getSubscribers(): Promise<LidEmail[]> {
     const [instructeurs, beheerders] = await Promise.all([
       this.ledenService.getInstructeurs(),
       this.ledenService.getBeheerders()
     ]);
 
-    return this.uniqueByEmail(
-      [...instructeurs, ...beheerders].filter((lid) => lid.EMAIL_DAGINFO === true && !!lid.EMAIL)
-    );
+    // per lid het voorkeursadres (EMAIL of GMAIL), leden zonder geldig adres vallen af
+    const ontvangers = [...instructeurs, ...beheerders]
+      .filter((lid) => lid.EMAIL_DAGINFO === true)
+      .map((lid) => lidEmail(lid))
+      .filter((ontvanger): ontvanger is LidEmail => !!ontvanger);
+    return this.uniqueByEmail(ontvangers);
   }
 
   /**
    * Verwijdert duplicate records op basis van e-mailadres, waarbij het eerste record per e-mail behouden blijft.
    */
-  private uniqueByEmail(records: LidRecord[]): LidRecord[] {
-    const map = new Map<string, LidRecord>();
+  private uniqueByEmail(records: LidEmail[]): LidEmail[] {
+    const map = new Map<string, LidEmail>();
     for (const record of records) {
-      const email = record.EMAIL?.trim().toLowerCase();
-      if (!email || map.has(email)) {
+      const email = record.adres.toLowerCase();
+      if (map.has(email)) {
         continue;
       }
       map.set(email, record);

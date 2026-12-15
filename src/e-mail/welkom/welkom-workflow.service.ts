@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { HELIOS_REF_LEDEN, HeliosRefLedenEvent } from '../../helios/mqtt/mqtt.events';
+import { lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import { WelkomMailBuilder } from './welkom-mail.builder';
 import { HeliosLidTypes } from '../../helios/helios.types';
@@ -43,8 +44,9 @@ export class WelkomWorkflowService {
       return;
     }
 
-    if (!lid.EMAIL) {
-      this.logger.warn(`Lid ${lid.INLOGNAAM} heeft geen e-mailadres, welkomstmail niet verstuurd`);
+    const ontvanger = lidEmail(lid);   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
+    if (!ontvanger) {
+      this.logger.warn(`Lid ${lid.INLOGNAAM} heeft geen (geldig) e-mailadres, welkomstmail niet verstuurd`);
       return;
     }
 
@@ -55,11 +57,12 @@ export class WelkomWorkflowService {
 
     await this.googleService.sendHtmlEmail({
       from: process.env.ICT_EMAIL || 'ict@gezc.org',
-      to: lid.EMAIL,
+      to: ontvanger.adres,
+      leden: [ontvanger],
       subject: 'Welkom bij de Gelderse Zweefvliegclub',
       html,
     });
 
-    this.logger.log(`Welkomstmail verstuurd naar ${lid.EMAIL} (${lid.INLOGNAAM})`);
+    this.logger.log(`Welkomstmail verstuurd naar ${ontvanger.adres} (${lid.INLOGNAAM})`);
   }
 }

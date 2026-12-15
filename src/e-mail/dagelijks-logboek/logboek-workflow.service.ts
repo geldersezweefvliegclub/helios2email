@@ -1,13 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { toDutchLongDate, toYmd } from '../../common/date.util';
 import { GoogleService } from '../../google/google.service';
-import { LedenService } from '../../helios/services/leden.service';
+import { LedenService, LidRecord } from '../../helios/services/leden.service';
 import { LoginService } from '../../helios/services/login.service';
 import { StartlijstService } from '../../helios/services/startlijst.service';
 import { LogboekMailBuilder } from './logboek-mail.builder';
 import { HeliosLidTypes} from "../../helios/helios.types";
 import { buildEmailErrorHtml} from "../../common/error-mail.builder";
 import { escapeHtml } from '../../common/html.util';
+import { LidEmail, lidEmail } from '../../helios/lid-email';
 
 /**
  * Service voor het dagelijks logboek workflow, die e-mails verstuurt naar leden met hun vluchten die ze deze dag gemaakt hebben.
@@ -60,11 +61,11 @@ export class LogboekWorkflowService
     const vliegers = await this.ledenService.getLedenByIds([...aanwezigen]);
 
     for (const lid of vliegers) {
-      const to = this.resolvePrimaryRecipient(lid);
+      const ontvanger = this.resolvePrimaryRecipient(lid);
 
-      // Geen emailadres gevonden, mail naar ICT sturen zodat ze actie kunnen ondernemen
-      if (!to) {
-        const html = buildEmailErrorHtml("Logboek, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum}, maar heeft geen emailadres. Onderneem aktie</p>`);
+      // Geen (geldig) emailadres gevonden, mail naar ICT sturen zodat ze actie kunnen ondernemen
+      if (!ontvanger) {
+        const html = buildEmailErrorHtml("Logboek, geen e-mail", `<p>${escapeHtml(lid.NAAM)} heeft gevlogen op ${datum}, maar heeft geen (geldig) emailadres. Onderneem aktie</p>`);
         await this.googleService.sendHtmlEmail({
           from: process.env.ICT_EMAIL || 'ict@gezc.org',
           to: process.env.ICT_EMAIL || 'ict@gezc.org',
@@ -93,19 +94,20 @@ export class LogboekWorkflowService
 
       // Verstuur de mail via de Google api
       await this.googleService.sendHtmlEmail({
-        to,
+        to: ontvanger.adres,
         subject: `Logboek ${datumString}`,
-        html
+        html,
+        leden: [ontvanger]
       });
 
-      this.logger.log(`Logbook email voor ${lid.NAAM} verstuurd naar ${to}`);
+      this.logger.log(`Logbook email voor ${lid.NAAM} verstuurd naar ${ontvanger.adres}`);
     }
   }
 
   /**
    * Bepaalt het primaire e-mailadres voor een lid gebaseerd op hun lidtype.
    */
-  private resolvePrimaryRecipient(lid: { LIDTYPE_ID?: number; EMAIL?: string }): string | undefined {
+  private resolvePrimaryRecipient(lid: LidRecord): LidEmail | undefined {
     const penningmeesterEmail = process.env.PENNINGMEESTER_EMAIL || 'penningmeester@gezc.org';
     const startadminEmail = process.env.STARTADMIN_EMAIL || 'startadmin@gezc.org';
 
@@ -113,20 +115,20 @@ export class LogboekWorkflowService
       case HeliosLidTypes.ZUSTERCLUB:
       case HeliosLidTypes.RITTENKAARTHOUDER:
       {
-        return penningmeesterEmail;
+        return { naam: lid.NAAM, adres: penningmeesterEmail };
       }
       case HeliosLidTypes.NIEUW_LID:
       {
-        return startadminEmail;
+        return { naam: lid.NAAM, adres: startadminEmail };
       }
       case HeliosLidTypes.OPROTKABEL:
       case HeliosLidTypes.PENNINGMEESTER:
       case HeliosLidTypes.SYSTEEM_ACCOUNT:
       {
-        return penningmeesterEmail;
+        return { naam: lid.NAAM, adres: penningmeesterEmail };
       }
       default:
-        return lid.EMAIL;
+        return lidEmail(lid);
     }
   }
 }
