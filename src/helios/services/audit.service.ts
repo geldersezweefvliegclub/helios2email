@@ -42,8 +42,11 @@ interface RawAuditRecord {
 export interface TransactieAuditPayload {
   NAAM?: string;
   VLIEGDAG?: string;
-  EXT_REF?: string;
-  BEDRAG?: number;
+  EXT_REF?: string | null;
+  BEDRAG?: number | string | null;   // Prisma Decimal, in de audit als tekst
+  ID?: number;
+  LID_ID?: number;
+  BETAAL_URL?: string | null;
 
   [key: string]: unknown;
 }
@@ -93,7 +96,7 @@ export class AuditService {
   async getTransactieAudit(datum: string): Promise<TransactieAuditRecord[]> {
     const response = await this.apiService.get<HeliosDatasetResponse<RawAuditRecord>>('Audit/GetObjects', {
       DATUM: datum,
-      TABEL: 'oper_transacties'
+      TABEL: 'TransactiesService'   // Helios.js legt de naam van de service vast, niet die van de tabel
     });
 
     const dataset = response.dataset ?? [];

@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GoogleService } from '../../google/google.service';
-import { AuditService, TransactieAuditRecord } from '../../helios/services/audit.service';
+import { AuditService } from '../../helios/services/audit.service';
+import { LedenService } from '../../helios/services/leden.service';
 import { LoginService } from '../../helios/services/login.service';
 import { toDutchLongDate, toYmd } from '../../common/date.util';
+import { facturenUitAudit } from './facturen-audit';
 import { FacturenMailBuilder, FactuurRegel } from './facturen-mail.builder';
 
 /**
@@ -20,13 +22,14 @@ export class FacturenWorkflowService {
   constructor(
     private readonly loginService: LoginService,
     private readonly auditService: AuditService,
+    private readonly ledenService: LedenService,
     private readonly googleService: GoogleService,
     private readonly mailBuilder: FacturenMailBuilder
   ) {}
 
   /**
    * Voert de volledige workflow uit. Haalt de audit trail van de transacties van vandaag op,
-   * selecteert de transacties met een EXT_REF, telt het BEDRAG per EXT_REF bij elkaar op en
+   * telt het BEDRAG per nieuw gezette EXT_REF bij elkaar op (facturenUitAudit) en
    * stuurt het resultaat naar de penningmeester.
    */
   async run(baseDate = new Date()): Promise<void> {
@@ -43,20 +46,22 @@ export class FacturenWorkflowService {
       return;
     }
 
-    // Een transactie is kandidaat voor de rapportage als het DATA veld een EXT_REF bevat
-    const factuurTransacties = auditRecords.filter((record) => !!record.DATA?.EXT_REF);
-    if (factuurTransacties.length === 0) {
-      this.logger.log('Geen transacties met EXT_REF gevonden, geen facturen mail nodig');
+    // Eén regel per factuur: alle transacties waarbij vandaag hetzelfde factuurnummer (EXT_REF) gezet is
+    const facturen = facturenUitAudit(auditRecords);
+    if (facturen.length === 0) {
+      this.logger.log('Geen transacties met een nieuw factuurnummer, geen facturen mail nodig');
       return;
     }
 
-    // Er kunnen meerdere records met dezelfde EXT_REF bestaan. We nemen per EXT_REF één
-    // rapportregel op, met het BEDRAG van alle records met diezelfde EXT_REF bij elkaar opgeteld.
-    const regels = this.buildRegels(factuurTransacties);
-    if (regels.length === 0) {
-      this.logger.log('Geen facturatie regels gevonden, geen facturen mail nodig');
-      return;
-    }
+    // De audit bevat alleen LID_ID, de naam komt uit de ledenlijst
+    const leden = await this.ledenService.getLedenByIds([...new Set(facturen.map((factuur) => factuur.lidId))]);
+    const namen = new Map(leden.map((lid) => [lid.ID, lid.NAAM]));
+    const regels: FactuurRegel[] = facturen.map((factuur) => ({
+      naam: namen.get(factuur.lidId) ?? `lid ${factuur.lidId}`,
+      vliegdag: factuur.vliegdag,
+      extRef: factuur.factuurnummer,
+      bedrag: factuur.bedrag
+    }));
 
     // Datum in Nederlandse weergave (lange vorm met dag van de week)
     const datumString = toDutchLongDate(baseDate);
@@ -77,37 +82,5 @@ export class FacturenWorkflowService {
     });
 
     this.logger.log(`Facturen mail verstuurd naar ${ontvanger} vanaf ${afzender}, ${regels.length} regel(s)`);
-  }
-
-  /**
-   * Groepeert de kandidaat transacties op EXT_REF (uit het RESULTAAT veld) en telt het
-   * BEDRAG van alle records met diezelfde EXT_REF bij elkaar op. NAAM en VLIEGDAG worden
-   * overgenomen van het eerste record met die EXT_REF.
-   */
-  private buildRegels(kandidaten: TransactieAuditRecord[]): FactuurRegel[] {
-    const regelPerExtRef = new Map<string, FactuurRegel>();
-
-    for (const record of kandidaten) {
-      const resultaat = record.RESULTAAT;
-      const extRef = resultaat?.EXT_REF;
-      if (!extRef) {
-        continue;
-      }
-
-      const bedrag = Number(resultaat?.BEDRAG ?? 0);
-      const bestaandeRegel = regelPerExtRef.get(extRef);
-      if (bestaandeRegel) {
-        bestaandeRegel.bedrag += bedrag;
-      } else {
-        regelPerExtRef.set(extRef, {
-          naam: resultaat?.NAAM ?? '',
-          vliegdag: resultaat?.VLIEGDAG ?? '',
-          extRef,
-          bedrag
-        });
-      }
-    }
-
-    return [...regelPerExtRef.values()];
   }
 }

@@ -46,12 +46,19 @@ npm run build
 npm start
 ```
 
+## Test
+
+```bash
+npm test
+```
+
 ## Opmerkingen
 
 - De cron jobs gebruiken `CRON_TIMEZONE`, standaard `Europe/Amsterdam`.
 - Met `VERZENDEN_EMAIL=false` en `VERZENDEN_SMS=false` wordt niets verstuurd, alleen gelogd.
 - `DAGINFO_ALWAYS_TO`: extra ontvangers van het dagrapport, gescheiden door komma's.
 - Persoonlijke berichten gaan als **een e-mail per ontvanger**.
+- `FACTUUR_BERICHT_LID=false` zet het bericht aan leden over hun DDWV factuur uit (`src/e-mail/factuur_lid`, tijdelijk).
 - Foutmeldingen gaan naar `ICT_EMAIL`.
 - **E-mailadres van een lid:** `GMAIL_VOORKEUR` bepaalt of de mail naar `EMAIL` of naar het Google Workspace adres (`GMAIL` + `@` + `GOOGLE_DOMAIN`, standaard `gezc.org`) gaat, zie `src/helios/lid-email.ts`. Is het voorkeursadres leeg of ongeldig, dan wordt het andere adres gebruikt. Weigert Gmail het adres bij het versturen (400), of komt er later een bounce van mailer-daemon, dan wordt de mail opnieuw verstuurd naar het andere adres. De bounces worden iedere 10 minuten gezocht (`CRON_AFLEVERING`, `src/google/aflevering.service.ts`) voor de mails van de laatste 3 dagen (in het geheugen, `verzonden.register.ts`). Daarvoor heeft het service account naast `gmail.send` ook de scope `gmail.readonly` nodig; zonder die scope wordt de controle met een waarschuwing uitgeschakeld. Ongeldige adressen, geweigerde adressen en niet afgeleverde mail staan als waarschuwing in de log.
 - **MQTT:** zonder `MQTT_BROKER_URL` start de service zonder MQTT (geen welkomstmails, geen heartbeat). Standaard topic `gezc/helios` (`MQTT_TOPIC`); alleen de wijzigingen van `ref_leden` worden gebruikt, voor de welkomstmail.

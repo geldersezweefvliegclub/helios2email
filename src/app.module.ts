@@ -23,6 +23,7 @@ import {MqttModule} from "./helios/mqtt/mqtt.module";
 import {WelkomModule} from "./e-mail/welkom/welkom.module";
 import {DtoVluchtenModule} from "./e-mail/dto-vluchten/dto-vluchten.module";
 import {DboMaandoverzichtModule} from "./e-mail/dbo-maandoverzicht/dbo-maandoverzicht.module";
+import {FactuurLidModule} from "./e-mail/factuur_lid/factuur-lid.module";
 import {FacturenModule} from "./e-mail/facturen/facturen.module";
 
 @Module({
@@ -57,6 +58,8 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
         CRON_DTO_VLUCHTEN: Joi.string().optional(),
         CRON_DBO_MAANDOVERZICHT: Joi.string().optional(),
         CRON_FACTUREN: Joi.string().optional(),
+        CRON_FACTUUR_LID: Joi.string().optional(),
+        FACTUUR_BERICHT_LID: Joi.string().valid('true', 'false').optional(),
         CRON_HERINNERING_DIENSTEN_SMS: Joi.string().optional(),
         CRON_TIMEZONE: Joi.string().optional(),
 
@@ -108,7 +111,8 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
     HerinneringDienstenModule,
     HerinneringDagrapportModule,
     DboMaandoverzichtModule,
-    FacturenModule
+    FacturenModule,
+    FactuurLidModule
   ]
 })
 export class AppModule {}
