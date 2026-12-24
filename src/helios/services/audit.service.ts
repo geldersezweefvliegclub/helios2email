@@ -70,21 +70,21 @@ export class AuditService {
   /**
    * Haalt de audit records op voor de oper_dagrapporten tabel voor een gegeven datum.
    * De velden VOOR en RESULTAAT komen van Helios als JSON strings binnen, en worden hier
-   * direct geparseerd zodat de aanroepende code er als objecten mee kan werken.
+   * direct geparseerd zodat de aanroepende code er als objecten mee kan werken. DATUM (de vliegdag) is yyyy-MM-dd.
    */
   async getDagrapportAudit(datum: string): Promise<AuditRecord[]> {
     const response = await this.apiService.get<HeliosDatasetResponse<RawAuditRecord>>('Audit/GetObjects', {
       DATUM: datum,
-      TABEL: 'oper_dagrapporten'
+      TABEL: 'DagRapportenService'   // Helios.js legt de naam van de service vast, niet die van de tabel
     });
 
     const dataset = response.dataset ?? [];
 
     // Per record VOOR en RESULTAAT van JSON string naar object omzetten
     return dataset.map((record) => ({
-      VOOR: this.parsePayload(record.VOOR),
-      DATA: this.parsePayload(record.DATA),
-      RESULTAAT: this.parsePayload(record.RESULTAAT)
+      VOOR: this.metDatum(this.parsePayload(record.VOOR)),
+      DATA: this.metDatum(this.parsePayload(record.DATA)),
+      RESULTAAT: this.metDatum(this.parsePayload(record.RESULTAAT))
     }));
   }
 
@@ -108,10 +108,15 @@ export class AuditService {
     }));
   }
 
+  /** De audit bewaart een datum als ISO tijdstip (2027-06-14T00:00:00.000Z), wij gebruiken yyyy-MM-dd. */
+  private metDatum(payload?: AuditPayload): AuditPayload | undefined {
+    return payload?.DATUM ? { ...payload, DATUM: payload.DATUM.substring(0, 10) } : payload;
+  }
+
   /**
    * Parseert een JSON-string payload (VOOR, DATA of RESULTAAT) naar een object.
-   * Nieuwe regels worden vervangen door <br> tags zodat de inhoud later veilig in HTML
-   * weergegeven kan worden zonder dat JSON.parse struikelt over onge-escapete control characters.
+   * Onge-escapete nieuwe regels worden eerst ge-escaped, daar struikelt JSON.parse anders over. De teksten zijn
+   * platte tekst met nieuwe regels: gebruik nl2br() om ze in HTML te zetten.
    * Geeft undefined terug als de payload leeg is of niet geparseerd kan worden.
    */
   private parsePayload<T = AuditPayload>(payload?: string): T | undefined {
@@ -120,7 +125,7 @@ export class AuditService {
     }
 
     try {
-      const normalized = payload.trim().replace(/[\r\n]/g, '<br>');
+      const normalized = payload.trim().replace(/\r?\n/g, '\\n');
       return JSON.parse(normalized) as T;
     } catch (error) {
       this.logger.warn(`Verwerkingsfout audit payload: ${payload}`);

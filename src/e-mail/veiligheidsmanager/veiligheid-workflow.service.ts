@@ -6,7 +6,7 @@ import { toYmd, ymdToDutchDisplay } from '../../common/date.util';
 import { VeiligheidMailBuilder } from './veiligheid-mail.builder';
 
 /**
- * Service voor de veiligheidsmanager workflow, die dagelijks controleert of er in de daginfo audit log
+ * Service voor de veiligheidsmanager workflow, die dagelijks controleert of er in de audit log van de dagrapporten
  * wijzigingen op het veld INCIDENTEN zijn gemaakt en stuurt vervolgens een mail naar
  * de veiligheidsmanager. Komt overeen met veiligheidsmanager.e-mail.php.
  */
@@ -40,7 +40,7 @@ export class VeiligheidWorkflowService {
     // De AuditService levert VOOR en RESULTAAT al als geparseerde objecten aan.
     const auditRecords = await this.auditService.getDagrapportAudit(datum);
     if (auditRecords.length === 0) { // Er is geen dagrapport gewijzigd, dus geen mail sturen
-      this.logger.log('Geen audit records voor oper_daginfo, geen veiligheidsmanager mail nodig');
+      this.logger.log('Geen gewijzigde dagrapporten, geen veiligheidsmanager mail nodig');
       return;
     }
 

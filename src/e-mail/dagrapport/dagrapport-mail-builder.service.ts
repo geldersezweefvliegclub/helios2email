@@ -45,9 +45,7 @@ export class DagRapportMailBuilder
 
     return records
       .map((record) => {
-        const [datumPart, timePart = ''] = (record.LAATSTE_AANPASSING ?? '').split(' ');
-        const hhmm = timePart.slice(0, 5);
-        const displayDate = datumPart ? ymdToDutchDisplay(datumPart) : '';
+        const { displayDate, hhmm } = geschrevenOp(record.LAATSTE_AANPASSING);
 
          // Vervang placeholders door echte waarden
         const inhoud =
@@ -56,10 +54,10 @@ export class DagRapportMailBuilder
            hhmm: escapeHtml(hhmm),
            INGEVOERD: escapeHtml(record.INGEVOERD),
            VELD_OMS: escapeHtml(record.VELD_OMS),
-           VLIEGENDMATERIEEL: escapeHtml(record.VLIEGENDMATERIEEL),
-           ROLLENDMATERIEEL: escapeHtml(record.ROLLENDMATERIEEL),
-           VERSLAG: escapeHtml(record.VERSLAG),
-           INCIDENTEN: escapeHtml(record.INCIDENTEN)
+           VLIEGENDMATERIEEL: nl2br(record.VLIEGENDMATERIEEL),
+           ROLLENDMATERIEEL: nl2br(record.ROLLENDMATERIEEL),
+           VERSLAG: nl2br(record.VERSLAG),
+           INCIDENTEN: nl2br(record.INCIDENTEN)
 
         }
         return renderTemplate(template, inhoud)
@@ -90,4 +88,17 @@ export class DagRapportMailBuilder
     }
     return renderTemplate(loadTemplate('dagrapport.html'), inhoud);
   }
+}
+
+/** Datum en tijd (Nederlandse tijd) van een ISO tijdstip uit Helios.js; leeg als het tijdstip ontbreekt of ongeldig is. */
+function geschrevenOp(tijdstip?: string): { displayDate: string; hhmm: string } {
+  const moment = new Date(tijdstip ?? '');
+  if (isNaN(moment.getTime())) {
+    return { displayDate: '', hhmm: '' };
+  }
+  const timeZone = process.env.CRON_TIMEZONE || 'Europe/Amsterdam';
+  return {
+    displayDate: ymdToDutchDisplay(moment.toLocaleDateString('sv-SE', { timeZone })),
+    hhmm: moment.toLocaleTimeString('nl-NL', { timeZone, hour: '2-digit', minute: '2-digit' })
+  };
 }

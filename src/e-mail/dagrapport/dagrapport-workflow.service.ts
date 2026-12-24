@@ -53,7 +53,7 @@ export class DagrapportWorkflowService
     // We moeten dus per datum een mail sturen, en daarin alle dagrapporten van die datum opnemen.
     const auditRecords = await this.auditService.getDagrapportAudit(today);
     if (auditRecords.length === 0) {
-      this.logger.log('Geen audit records voor oper_dagrapporten today, niets te melden');
+      this.logger.log('Vandaag geen gewijzigde dagrapporten, niets te melden');
       return;
     }
 
@@ -80,6 +80,10 @@ export class DagrapportWorkflowService
 
     const daginfo = daginfoResponse.dataset?.[0];
     const dagrapporten = dagrapportResponse.dataset ?? [];
+    if (dagrapporten.length === 0) {   // vandaag verwijderd
+      this.logger.log(`Geen dagrapporten (meer) voor ${dag}, geen mail`);
+      return;
+    }
     const html = this.mailBuilder.buildCompleteMail({ dag, daginfo, dagrapporten });
 
     const subject = `Dagrapport van ${ymdToDutchDisplay(dag)}`;

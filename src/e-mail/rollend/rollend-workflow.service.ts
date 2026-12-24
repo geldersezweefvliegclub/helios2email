@@ -6,7 +6,7 @@ import { toYmd, ymdToDutchDisplay } from '../../common/date.util';
 import { RollendMailBuilder } from './rollend-mail.builder';
 
 /**
- * Service voor de rollend workflow, die dagelijks controleert of er in de daginfo audit log
+ * Service voor de rollend workflow, die dagelijks controleert of er in de audit log van de dagrapporten
  * wijzigingen op het veld ROLLENDMATERIEEL zijn gemaakt en stuurt vervolgens een mail naar
  * de commissaris rollend. Komt overeen met rollend.e-mail.php.
  */
@@ -41,7 +41,7 @@ export class RollendWorkflowService {
     const auditRecords = await this.auditService.getDagrapportAudit(datum);
     if (auditRecords.length === 0) { // Er is geen dagrapport gewijzigd, dus geen mail sturen
       // Er is geen daginfo gewijzigd, dus geen mail sturen
-      this.logger.log('Geen audit records voor oper_daginfo, geen rollend mail nodig');
+      this.logger.log('Geen gewijzigde dagrapporten, geen rollend mail nodig');
       return;
     }
 

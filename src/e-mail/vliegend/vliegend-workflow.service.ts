@@ -6,7 +6,7 @@ import { toYmd, ymdToDutchDisplay } from '../../common/date.util';
 import { VliegendMailBuilder } from './vliegend-mail.builder';
 
 /**
- * Service voor de vliegend workflow, die dagelijks controleert of er in de daginfo audit log
+ * Service voor de vliegend workflow, die dagelijks controleert of er in de audit log van de dagrapporten
  * wijzigingen op het veld VLIEGENDMATERIEEL zijn gemaakt en stuurt vervolgens een mail naar
  * de commissaris vliegend. Komt overeen met vliegend.e-mail.php.
  */
@@ -40,7 +40,7 @@ export class VliegendWorkflowService {
     // De AuditService levert VOOR en RESULTAAT al als geparseerde objecten aan.
     const auditRecords = await this.auditService.getDagrapportAudit(datum);
     if (auditRecords.length === 0) { // Er is geen dagrapport gewijzigd, dus geen mail sturen
-      this.logger.log('Geen audit records voor oper_daginfo, geen vliegend mail nodig');
+      this.logger.log('Geen gewijzigde dagrapporten, geen vliegend mail nodig');
       return;
     }
 
