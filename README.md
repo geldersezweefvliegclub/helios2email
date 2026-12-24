@@ -55,7 +55,8 @@ npm test
 ## Opmerkingen
 
 - De cron jobs gebruiken `CRON_TIMEZONE`, standaard `Europe/Amsterdam`.
-- Met `VERZENDEN_EMAIL=false` en `VERZENDEN_SMS=false` wordt niets verstuurd, alleen gelogd.
+- E-mail wordt alleen verstuurd met `NODE_ENV=production` (of `productie`); de Docker image zet dit zelf. Anders wordt iedere mail opgeslagen als HTML bestand in `MAIL_LOG_DIR` (standaard `./mail-log/`, wordt zo nodig aangemaakt), met een link in de log.
+- SMS heeft een eigen schakelaar: met `VERZENDEN_SMS=false` wordt niets verstuurd, alleen gelogd.
 - `DAGINFO_ALWAYS_TO`: extra ontvangers van het dagrapport, gescheiden door komma's.
 - Persoonlijke berichten gaan als **een e-mail per ontvanger**.
 - `FACTUUR_BERICHT_LID=false` zet het bericht aan leden over hun DDWV factuur uit (`src/e-mail/factuur_lid`, tijdelijk).

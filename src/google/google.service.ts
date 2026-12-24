@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { gmail_v1, google } from 'googleapis';
 import { JWT } from 'google-auth-library';
 import * as fs from 'node:fs';
+import { escapeHtml } from '../common/html.util';
+import { bewaarMail, isProductie, omgevingMelding } from '../common/omgeving';
 import { LidEmail } from '../helios/lid-email';
 import { VerzondenRegister } from './verzonden.register';
 
@@ -22,6 +24,7 @@ export class GoogleService {
   private readonly credentials: any;
 
   constructor(private readonly verzondenRegister: VerzondenRegister) {
+    this.logger.log(omgevingMelding());
     const path = process.env.GOOGLE_CREDENTIALS_PATH;
     this.credentials = path && fs.existsSync(path)
       ? JSON.parse(fs.readFileSync(path, { encoding: 'utf8' }))
@@ -53,8 +56,8 @@ export class GoogleService {
   }
 
   async sendEmail(to: string, subject: string, body: string): Promise<void> {
-    if (process.env.VERZENDEN_EMAIL === 'false') {
-      this.logger.log(`Email sending disabled. Would send to: ${to}`);
+    if (!isProductie()) {
+      this.logger.log(bewaarMail({ from: process.env.GOOGLE_ADMIN_EMAIL, to, subject, html: `<pre>${escapeHtml(body)}</pre>` }));
       return;
     }
 
@@ -76,8 +79,8 @@ export class GoogleService {
   }
 
   async sendHtmlEmail(mail: HtmlMail): Promise<void> {
-    if (process.env.VERZENDEN_EMAIL === 'false') {
-      this.logger.log(`Email sending disabled. Would send to: to=${mail.to}, cc=${mail.cc}, bcc=${mail.bcc}`);
+    if (!isProductie()) {
+      this.logger.log(bewaarMail({ ...mail, from: mail.from ?? process.env.GOOGLE_ADMIN_EMAIL }));
       return;
     }
 

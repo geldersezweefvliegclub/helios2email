@@ -151,3 +151,6 @@ src/.DS_Store
 templates/.DS_Store
 /google-sa-helios2email.json
 /templates/tmp.html
+
+# niet verstuurde mails (MAIL_LOG_DIR), kunnen gegevens van leden bevatten
+/mail-log/
