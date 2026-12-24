@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { FacturenWorkflowService } from './facturen-workflow.service';
 
 // Cron expressie voor de facturen scheduler.
@@ -25,12 +25,15 @@ export class FacturenScheduler {
    * Voert de facturen workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_FACTUREN aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'facturen',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Overzicht van de aangemaakte facturen',
+    datum: 'de dag waarop de facturen aangemaakt zijn'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen facturen cron');
 
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

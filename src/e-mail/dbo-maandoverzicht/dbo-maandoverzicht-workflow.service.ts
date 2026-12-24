@@ -29,8 +29,7 @@ export class DboMaandoverzichtWorkflowService {
     private readonly mailBuilder: DboMaandoverzichtMailBuilder
   ) {}
 
-  async run(): Promise<void> {
-    const baseDate = new Date();
+  async run(baseDate = new Date()): Promise<void> {
     const eersteVanDezeMaand = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
     const laasteVanVorigeMaand = new Date(eersteVanDezeMaand.getTime() - 1);
     const eersteVanVorigeMaand = new Date(laasteVanVorigeMaand.getFullYear(), laasteVanVorigeMaand.getMonth(), 1);

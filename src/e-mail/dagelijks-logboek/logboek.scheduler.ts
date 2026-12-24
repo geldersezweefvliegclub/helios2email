@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { LogboekWorkflowService } from './logboek-workflow.service';
 
 /**
@@ -18,11 +18,14 @@ export class LogboekScheduler
    * Voert de logboek workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable aangepast worden
    */
-  @Cron(process.env.CRON_LOGBOEK || '0 22 * * *', {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'logboek',
+    schema: process.env.CRON_LOGBOEK || '0 22 * * *',
+    omschrijving: 'Dagelijks logboek aan de vliegers',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen dagelijks-logboek cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { HerinneringDienstenWorkflowService } from './herinnering-diensten-workflow.service';
 
 /**
@@ -19,11 +19,14 @@ export class HerinneringDienstenScheduler {
   /**
    * Voert de herinnering diensten workflow uit wanneer de cron job wordt geactiveerd.
    */
-  @Cron(process.env.CRON_HERINNERING_DIENSTEN || '0 19 * * *', {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'herinnering-diensten',
+    schema: process.env.CRON_HERINNERING_DIENSTEN || '0 19 * * *',
+    omschrijving: 'Herinnering dienst per e-mail',
+    datum: 'drie dagen voor de dienst'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen herinnering_diensten cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

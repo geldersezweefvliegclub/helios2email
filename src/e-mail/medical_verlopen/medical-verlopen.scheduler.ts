@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { MedicalVerlopenWorkflowService } from './medical-verlopen-workflow.service';
 
 // Cron expressie voor de medical verlopen scheduler.
@@ -25,11 +25,14 @@ export class MedicalVerlopenScheduler {
    * Voert de medical verlopen workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_MEDICAL_VERLOPEN aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'medical-verlopen',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Medical verloopt binnenkort of is verlopen',
+    datum: 'de dag vanaf waar gerekend wordt'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen medical-verlopen cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

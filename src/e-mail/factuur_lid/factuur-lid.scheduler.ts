@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { FactuurLidWorkflowService } from './factuur-lid-workflow.service';
 
 // Cron expressie voor het factuurbericht aan leden.
@@ -17,11 +17,14 @@ export class FactuurLidScheduler {
     this.logger.log(`${FactuurLidScheduler.name}: Cron expressie: ${CRON_EXPRESSION}`);
   }
 
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'factuur-lid',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Factuurbericht DDWV aan leden',
+    datum: 'de dag na het aanmaken van de facturen'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen factuur-lid cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

@@ -65,3 +65,12 @@ npm test
 - **MQTT:** zonder `MQTT_BROKER_URL` start de service zonder MQTT (geen welkomstmails, geen heartbeat). Standaard topic `gezc/helios` (`MQTT_TOPIC`); alleen de wijzigingen van `ref_leden` worden gebruikt, voor de welkomstmail.
 - **Heartbeat:** na het opstarten, iedere minuut (cron, op seconde 0, alle applicaties tegelijk) en bij iedere ERROR in de log stuurt de service een heartbeat op `gezc/heartbeat/<applicatie>/<INSTANCE>`, retained (`{NAAM: '<applicatie>/<INSTANCE>', STATUS_GOED, TIJD, DETAILS: {UPTIME, VERSIE, LAATSTE_FOUT_TIJD, LAATSTE_FOUT}}`), zie `heartbeat.service.ts`, `heartbeat.bericht.ts` en `heartbeat.transport.ts` in de `mqtt` map. Bij netjes afsluiten volgt `Applicatie gestopt`; bij een onverwachte verbreking verstuurt de broker de Last Will (`STATUS_GOED: false`). Fouten worden een seconde gebufferd; meer dan 5 per seconde geeft `Heel veel fouten`. Helios.js toont de status via `SysteemStatus/GetSystemStatus` (handleiding 7.6). Een verbroken MQTT verbinding wordt iedere 5 seconden opnieuw opgezet. Geef iedere installatie een eigen `INSTANCE`.
 - **Health:** `GET /Health` op `PORT` (standaard 3000, `0` = uit) geeft het laatste heartbeat bericht: HTTP 200 als `STATUS_GOED`, anders 503, ook zonder MQTT (zie `health.server.ts` in de `mqtt` map en handleiding 7.8). De Docker image gebruikt het als `HEALTHCHECK`.
+
+## Cron jobs met de hand starten
+
+```bash
+docker exec helios2email cron list                               # alle jobs
+docker exec helios2email cron run dagrapport --datum 2026-06-17
+```
+
+Lokaal, terwijl de applicatie draait: `npm run cron -- list`. De job werkt alsof het `--datum` is, standaard vandaag. Het gaat via een Unix socket in de container, zonder poort (`src/cron`). Een nieuwe job: gebruik `@Cronjob` in plaats van `@Cron` en zet hem in de handleiding (4.7).

@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import * as Joi from 'joi';
 import { HeliosModule } from './helios/helios.module';
 import { GoogleModule } from './google/google.module';
+import { CronModule } from './cron/cron.module';
 import { DagrapportModule } from './e-mail/dagrapport/dagrapport.module';
 import { HerinneringDagrapportModule } from './e-mail/herinnering_dagrapport/herinnering-dagrapport.module';
 import { HerinneringDienstenModule } from "./e-mail/herinnering_diensten/herinnering-diensten.module";
@@ -106,6 +107,7 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
     PenningmeesterModule,
     DdwvModule,
     HerinneringDienstSmsModule,
+    CronModule,                  // cron jobs met de hand starten: cron run <naam>
     MqttModule,
     WelkomModule,
     DtoVluchtenModule,

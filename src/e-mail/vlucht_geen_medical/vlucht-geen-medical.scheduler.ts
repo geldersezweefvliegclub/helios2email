@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { VluchtGeenMedicalWorkflowService } from './vlucht-geen-medical-workflow.service';
 
 /**
@@ -19,11 +19,14 @@ export class VluchtGeenMedicalScheduler {
   /**
    * Voert de geen medical workflow uit wanneer de cron job wordt geactiveerd.
    */
-  @Cron(process.env.CRON_VLUCHT_GEEN_MEDICAL || '5 22 * * *', {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'vlucht-geen-medical',
+    schema: process.env.CRON_VLUCHT_GEEN_MEDICAL || '5 22 * * *',
+    omschrijving: 'Vlucht zonder geldig medical',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen vlucht-geen-medical cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { VliegendWorkflowService } from './vliegend-workflow.service';
 
 // Cron expressie voor de vliegend scheduler.
@@ -25,11 +25,14 @@ export class VliegendScheduler {
    * Voert de vliegend workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_VLIEGEND aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'vliegend',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Meldingen vliegend materieel uit de dagrapporten',
+    datum: 'de dag waarop de dagrapporten ingevoerd of gewijzigd zijn'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen vliegend cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

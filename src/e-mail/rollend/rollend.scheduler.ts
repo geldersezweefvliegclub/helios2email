@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { RollendWorkflowService } from './rollend-workflow.service';
 
 // Cron expressie voor de rollend scheduler.
@@ -25,12 +25,15 @@ export class RollendScheduler {
    * Voert de rollend workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_ROLLEND aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'rollend',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Meldingen rollend materieel uit de dagrapporten',
+    datum: 'de dag waarop de dagrapporten ingevoerd of gewijzigd zijn'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen rollend cron');
 
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

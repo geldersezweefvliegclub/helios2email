@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { DdwvWorkflowService } from './ddwv-workflow.service';
 
 // Cron expressie voor de DDWV scheduler.
@@ -25,11 +25,14 @@ export class DdwvScheduler {
    * Voert de DDWV workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_DDWV aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'ddwv',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Startlijst DDWV',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen DDWV cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

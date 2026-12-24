@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { VeiligheidWorkflowService } from './veiligheid-workflow.service';
 
 // Cron expressie voor de veiligheidsmanager scheduler.
@@ -25,11 +25,14 @@ export class VeiligheidScheduler {
    * Voert de veiligheidsmanager workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_VEILIGHEIDSMANAGER aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'veiligheid',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Veiligheidsmeldingen uit de dagrapporten',
+    datum: 'de dag waarop de dagrapporten ingevoerd of gewijzigd zijn'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen veiligheidsmanager cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

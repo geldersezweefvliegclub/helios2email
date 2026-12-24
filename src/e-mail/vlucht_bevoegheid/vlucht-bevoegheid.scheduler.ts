@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { VluchtBevoegheidWorkflowService } from './vlucht-bevoegheid-workflow.service';
 
 // Cron expressie voor de vluchtbevoegdheid scheduler
@@ -22,11 +22,14 @@ export class VluchtBevoegheidScheduler {
   /**
    * Voert de vlucht bevoegdheid workflow uit wanneer de cron job wordt geactiveerd.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'vlucht-bevoegdheid',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Vlucht zonder bevoegdheid',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen vlucht-bevoegdheid cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

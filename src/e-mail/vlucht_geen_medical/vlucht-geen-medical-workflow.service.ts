@@ -73,7 +73,7 @@ export class VluchtGeenMedicalWorkflowService {
         continue;
       }
 
-      const today = new Date();
+      const today = new Date(baseDate);
       today.setHours(0, 0, 0, 0); // Om alleen op datum te vergelijken, zonder rekening te houden met tijd
 
       let shouldSendEmail = false;

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { HerinneringDienstSmsWorkflowService } from './herinnering-dienst-sms-workflow.service';
 
 // Cron expressie voor de herinnering dienst SMS scheduler.
@@ -25,11 +25,14 @@ export class HerinneringDienstSmsScheduler {
    * Voert de herinnering dienst SMS workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_HERINNERING_DIENSTEN_SMS aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'herinnering-diensten-sms',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Herinnering dienst per SMS',
+    datum: 'de dag voor de dienst'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen herinnering dienst SMS cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

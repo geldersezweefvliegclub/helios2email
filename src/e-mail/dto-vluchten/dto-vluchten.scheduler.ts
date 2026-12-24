@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { DtoVluchtenWorkflowService } from './dto-vluchten-workflow.service';
 
 // Cron expressie voor de DTO vluchten scheduler.
@@ -14,11 +14,14 @@ export class DtoVluchtenScheduler {
     this.logger.log(`${DtoVluchtenScheduler.name}: Cron expressie: ${CRON_EXPRESSION}`);
   }
 
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'dto-vluchten',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Overzicht vluchten DBO en solisten voor de DTO',
+    datum: 'een dag in het laatste jaar van het overzicht'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen DTO vluchten cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

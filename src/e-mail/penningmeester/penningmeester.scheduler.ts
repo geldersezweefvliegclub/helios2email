@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { PenningmeesterWorkflowService } from './penningmeester-workflow.service';
 
 // Cron expressie voor de penningmeester scheduler.
@@ -25,12 +25,15 @@ export class PenningmeesterScheduler {
    * Voert de penningmeester workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_PENNINGMEESTER aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'penningmeester',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Vluchten van niet-leden aan de penningmeester',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen penningmeester cron');
 
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }

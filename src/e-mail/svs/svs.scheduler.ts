@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cronjob } from '../../cron/cronjob';
 import { SvsWorkflowService } from './svs-workflow.service';
 
 // Cron expressie voor de SVS scheduler.
@@ -25,11 +25,14 @@ export class SvsScheduler {
    * Voert de SVS workflow uit wanneer de cron job wordt geactiveerd.
    * De starttijd kan via de environment variable CRON_SVS aangepast worden.
    */
-  @Cron(CRON_EXPRESSION, {
-    timeZone: process.env.CRON_TIMEZONE || 'Europe/Amsterdam'
-  })
-  async handleCron(): Promise<void> {
+  @Cronjob({
+    naam: 'svs',
+    schema: CRON_EXPRESSION,
+    omschrijving: 'Startlijst sleepvluchten',
+    datum: 'de vliegdag'
+  }, process.env.CRON_TIMEZONE || 'Europe/Amsterdam')
+  async handleCron(datum = new Date()): Promise<void> {
     this.logger.log('Aanroepen SVS cron');
-    await this.workflow.run();
+    await this.workflow.run(datum);
   }
 }
