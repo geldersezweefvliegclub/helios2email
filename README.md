@@ -16,16 +16,18 @@ staat in de Helios.js handleiding, hoofdstuk 43 tot en met 49 (`handleiding/430-
 
 ## Inloggen bij Helios.js
 
-helios2email blijft ingelogd bij Helios.js, net als de starttoren (Pegasus). De eerste workflow logt in met
-`HELIOS_USERNAME` en `HELIOS_PASSWORD` (Login/Login); volgende workflows hergebruiken die sessie. Iedere 10 minuten
-wordt het access token vernieuwd met het refresh token (Login/refresh). Krijgt een aanroep toch een 401, dan wordt
-het token vernieuwd en de aanroep opnieuw verstuurd; alleen als vernieuwen niet lukt wordt opnieuw ingelogd. Een zo
-opgeloste 401 geeft geen foutmail naar `ICT_EMAIL`, een mislukte login wel.
+helios2email logt bij Helios.js in met een privésleutel, niet met een wachtwoord: het ondertekent een verklaring van een minuut
+en krijgt daarvoor een access token van 15 minuten (`Login/Systeem`). Iedere 10 minuten wordt opnieuw ingelogd. Krijgt een
+aanroep toch een 401, dan wordt opnieuw ingelogd en de aanroep één keer herhaald. Een zo opgeloste 401
+geeft geen foutmail naar `ICT_EMAIL`, een mislukte login wel.
+
+De sleutel maak je op de server van Helios.js (handleiding 10.0): `docker exec helios sleutel maak <inlognaam> >
+helios-sleutel.pem`. Zet de plek van het bestand in `HELIOS_SLEUTEL_PATH`; het hoort niet in git.
 
 ## Installatie
 
 1. Kopieer `.env.example` naar `.env` en vul de waarden in.
-2. Vul in `.env` de url en het account van Helios.js in: `HELIOS_URL`, `HELIOS_USERNAME` en `HELIOS_PASSWORD`.
+2. Vul in `.env` de url en het account van Helios.js in: `HELIOS_URL`, `HELIOS_USERNAME` en `HELIOS_SLEUTEL_PATH`.
 3. Zet de JSON sleutel van het Google service account op de plek van `GOOGLE_CREDENTIALS_PATH`.
 4. Installeer de dependencies:
 

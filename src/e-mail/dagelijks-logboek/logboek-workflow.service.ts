@@ -124,6 +124,7 @@ export class LogboekWorkflowService
       case HeliosLidTypes.OPROTKABEL:
       case HeliosLidTypes.PENNINGMEESTER:
       case HeliosLidTypes.SYSTEEM_ACCOUNT:
+      case HeliosLidTypes.STARTTOREN:
       {
         return { naam: lid.NAAM, adres: penningmeesterEmail };
       }
