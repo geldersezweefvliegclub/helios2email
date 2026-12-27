@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { HELIOS_REF_LEDEN, HeliosRefLedenEvent } from '../../helios/mqtt/mqtt.events';
-import { lidEmail } from '../../helios/lid-email';
+import { gmailAdres, lidEmail } from '../../helios/lid-email';
 import { GoogleService } from '../../google/google.service';
 import { WelkomMailBuilder } from './welkom-mail.builder';
 import { HeliosLidTypes } from '../../helios/helios.types';
@@ -17,6 +17,15 @@ const WELKOM_LIDTYPES = new Set<number>([
   HeliosLidTypes.DDWV_VLIEGER,
 ]);
 
+/**
+ * Krijgt dit lid nu voor het eerst een Google account (GMAIL) om mee in te loggen? Een bestaand lid dat al een
+ * inlognaam had, telt niet mee: dat is al lang lid en hoort geen welkomstbrief te krijgen als GMAIL alsnog gevuld wordt.
+ */
+export function isNieuwAccount({ type, voor, resultaat }: Pick<HeliosRefLedenEvent, 'type' | 'voor' | 'resultaat'>): boolean {
+  if (!resultaat?.GMAIL?.trim()) return false;
+  return type === 'toevoegen' || (type === 'aanpassen' && !!voor && !voor.GMAIL?.trim() && !voor.INLOGNAAM);
+}
+
 @Injectable()
 export class WelkomWorkflowService {
   private readonly logger = new Logger(WelkomWorkflowService.name);
@@ -28,31 +37,25 @@ export class WelkomWorkflowService {
 
   @OnEvent(HELIOS_REF_LEDEN)
   async onHeliosRefLeden(event: HeliosRefLedenEvent): Promise<void> {
-    const isNieuweInlognaam =
-      event.type === 'toevoegen'
-        ? !!event.resultaat?.INLOGNAAM
-        : event.type === 'aanpassen'
-          ? !event.voor?.INLOGNAAM && !!event.resultaat?.INLOGNAAM
-          : false;
-
-    if (!isNieuweInlognaam) return;
+    if (!isNieuwAccount(event)) return;
 
     const lid = event.resultaat!;
 
     if (!WELKOM_LIDTYPES.has(lid.LIDTYPE_ID)) {
-      this.logger.log(`Geen welkom email voor lidtype ${lid.LIDTYPE_ID} (${lid.INLOGNAAM})`);
+      this.logger.log(`Geen welkom email voor lidtype ${lid.LIDTYPE_ID} (${lid.GMAIL})`);
       return;
     }
 
-    const ontvanger = lidEmail(lid);   // voorkeursadres (EMAIL of GMAIL), zie lid-email.ts
-    if (!ontvanger) {
-      this.logger.warn(`Lid ${lid.INLOGNAAM} heeft geen (geldig) e-mailadres, welkomstmail niet verstuurd`);
+    // altijd naar het eigen adres (EMAIL): in de mailbox van het nieuwe Google account kan het lid nog niet
+    const ontvanger = lidEmail({ ...lid, GMAIL_VOORKEUR: false });
+    if (!ontvanger || ontvanger.adres === gmailAdres(lid.GMAIL)) {
+      this.logger.warn(`Lid ${lid.NAAM} heeft geen (geldig) EMAIL, welkomstmail niet verstuurd`);
       return;
     }
 
     const html = this.mailBuilder.buildHtml({
       voornaam: lid.VOORNAAM || lid.NAAM || '',
-      inlogNaam: lid.INLOGNAAM,
+      inlogNaam: gmailAdres(lid.GMAIL)!,
     });
 
     await this.googleService.sendHtmlEmail({
@@ -63,6 +66,6 @@ export class WelkomWorkflowService {
       html,
     });
 
-    this.logger.log(`Welkomstmail verstuurd naar ${ontvanger.adres} (${lid.INLOGNAAM})`);
+    this.logger.log(`Welkomstmail verstuurd naar ${ontvanger.adres} (${lid.GMAIL})`);
   }
 }

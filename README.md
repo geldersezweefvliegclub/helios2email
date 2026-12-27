@@ -16,7 +16,7 @@ De volledige beschrijving staat in de [handleiding van Helios.js, 10.3](https://
 | Meldingen over materieel en veiligheid uit de dagrapporten | Commissarissen en veiligheidsmanager |
 | Overzichten van vluchten, facturen, DTO en DBO | Penningmeester, DTO, DDWV |
 | Bericht over de DDWV factuur | Het lid |
-| Welkomstmail | Nieuwe leden |
+| Welkomstmail, zodra een nieuw lid een Google account (`GMAIL`) heeft | Nieuwe leden |
 
 De gegevens komen uit de API van Helios.js. Alleen de welkomstmail wordt gestart door een wijziging (MQTT), de rest door een
 cron job.
