@@ -83,6 +83,8 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
 
         LOGGER_SERVER_URL: Joi.string().optional(),
         LOGGER_API_KEY: Joi.string().optional(),
+        LOGGER_FILE_DIR: Joi.string().optional().allow(''),     // logbestand, zie common/file-log.ts
+        LOGGER_FILE_LEVEL: Joi.string().optional().allow(''),
         INSTANCE: Joi.string().optional(),
 
         MQTT_BROKER_URL: Joi.string().allow('').optional(),
