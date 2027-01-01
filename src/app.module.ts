@@ -19,7 +19,6 @@ import {VeiligheidModule} from "./e-mail/veiligheidsmanager/veiligheid.module";
 import {SvsModule} from "./e-mail/svs/svs.module";
 import {PenningmeesterModule} from "./e-mail/penningmeester/penningmeester.module";
 import {DdwvModule} from "./e-mail/ddwv/ddwv.module";
-import {HerinneringDienstSmsModule} from "./sms/herinnering_diensten/herinnering-dienst-sms.module";
 import {MqttModule} from "./helios/mqtt/mqtt.module";
 import {WelkomModule} from "./e-mail/welkom/welkom.module";
 import {DtoVluchtenModule} from "./e-mail/dto-vluchten/dto-vluchten.module";
@@ -39,10 +38,6 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
         GOOGLE_ADMIN_EMAIL: Joi.string().email().required(),
         NODE_ENV: Joi.string().optional().allow(''),   // alleen production of productie verstuurt e-mail
         MAIL_LOG_DIR: Joi.string().optional().allow(''),   // niet verstuurde mails als HTML, standaard ./mail-log/
-        VERZENDEN_SMS: Joi.string().optional(),
-
-        MESSAGEBIRD_API_KEY: Joi.string().optional(),
-        MESSAGEBIRD_ORIGINATOR: Joi.string().optional(),
 
         CRON_DAGINFO: Joi.string().optional(),
         CRON_LOGBOEK: Joi.string().optional(),
@@ -62,7 +57,6 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
         CRON_FACTUREN: Joi.string().optional(),
         CRON_FACTUUR_LID: Joi.string().optional(),
         FACTUUR_BERICHT_LID: Joi.string().valid('true', 'false').optional(),
-        CRON_HERINNERING_DIENSTEN_SMS: Joi.string().optional(),
         CRON_TIMEZONE: Joi.string().optional(),
 
         DAGINFO_ALWAYS_TO: Joi.string().allow('').optional(),
@@ -108,7 +102,6 @@ import {FacturenModule} from "./e-mail/facturen/facturen.module";
     SvsModule,
     PenningmeesterModule,
     DdwvModule,
-    HerinneringDienstSmsModule,
     CronModule,                  // cron jobs met de hand starten: cron run <naam>
     MqttModule,
     WelkomModule,

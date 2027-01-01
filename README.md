@@ -1,6 +1,6 @@
 # helios2email
 
-Achtergronddienst (NestJS) die op vaste tijden, en bij wijzigingen in Helios.js, e-mail en SMS verstuurt aan leden en
+Achtergronddienst (NestJS) die op vaste tijden, en bij wijzigingen in Helios.js, e-mail verstuurt aan leden en
 functionarissen van de club.
 
 De volledige beschrijving staat in de [handleiding van Helios.js, 10.3](https://geldersezweefvliegclub.github.io/Helios.js/430-email.html).
@@ -12,7 +12,7 @@ De volledige beschrijving staat in de [handleiding van Helios.js, 10.3](https://
 | Dagrapport, en de herinnering om het in te vullen | Instructeurs en beheerders |
 | Dagelijks logboek | De vliegers van die dag |
 | Vlucht zonder geldig medical of zonder bevoegdheid, medical dat verloopt | De vlieger, met CIMT in kopie |
-| Herinnering voor een dienst, per e-mail en per SMS | Leden met een dienst |
+| Herinnering voor een dienst (de herinnering in Google Chat verstuurt helios2chat) | Leden met een dienst |
 | Meldingen over materieel en veiligheid uit de dagrapporten | Commissarissen en veiligheidsmanager |
 | Overzichten van vluchten, facturen, DTO en DBO | Penningmeester, DTO, DDWV |
 | Bericht over de DDWV factuur | Het lid |
@@ -51,7 +51,6 @@ die opzet staat in de handleiding: [ontwikkelomgeving (3)](https://geldersezweef
    HELIOS_SLEUTEL_PATH=./helios-sleutel.pem
    MQTT_BROKER_URL=mqtt://localhost:1883
    GOOGLE_ADMIN_EMAIL=helios@example.org
-   VERZENDEN_SMS=false
    GOOGLE_CREDENTIALS_PATH=./google-sa.json
    PORT=3011
    ```
@@ -69,7 +68,7 @@ die opzet staat in de handleiding: [ontwikkelomgeving (3)](https://geldersezweef
    reden in de log van Helios.js.
 
 > **Let op.** Laat `NODE_ENV=development` staan. Iedere mail wordt dan opgeslagen als HTML bestand in `./mail-log/`, met een link in de log,
-> en niet verstuurd. SMS heeft een eigen schakelaar: zet `VERZENDEN_SMS=false`.
+> en niet verstuurd.
 
 Testen en bouwen:
 
@@ -170,7 +169,6 @@ Een compleet voorbeeld met de database, Helios.js en alle koppelingen staat in d
 ## Projectstructuur
 
 - `src/e-mail/<bericht>`: per e-mail een scheduler (cron), workflow service, mail builder en module.
-- `src/sms`: MessageBird en de SMS herinnering voor diensten.
 - `src/helios`: toegang tot de Helios.js API (login, services per tabel) en MQTT (welkomstmail, heartbeat).
 - `src/google`: e-mail versturen via de Gmail API (domain-wide delegation).
 - `src/common`: HTML hulpfuncties en de foutmail.
@@ -180,7 +178,6 @@ Een compleet voorbeeld met de database, Helios.js en alle koppelingen staat in d
 
 - De cron jobs gebruiken `CRON_TIMEZONE`, standaard `Europe/Amsterdam`.
 - E-mail wordt alleen verstuurd met `NODE_ENV=production` (of `productie`); de Docker image zet dit zelf. Anders wordt iedere mail opgeslagen als HTML bestand in `MAIL_LOG_DIR` (standaard `./mail-log/`, wordt zo nodig aangemaakt), met een link in de log.
-- SMS heeft een eigen schakelaar: met `VERZENDEN_SMS=false` wordt niets verstuurd, alleen gelogd.
 - `DAGINFO_ALWAYS_TO`: extra ontvangers van het dagrapport, gescheiden door komma's.
 - Persoonlijke berichten gaan als **een e-mail per ontvanger**.
 - `FACTUUR_BERICHT_LID=false` zet het bericht aan leden over hun DDWV factuur uit (`src/e-mail/factuur_lid`, tijdelijk).
